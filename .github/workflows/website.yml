@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          version: "2026.12.2"
+          version: "2026.12.6"
           install_args: rust node just github:anchore/syft
       - run: mise x -- just setup
       - run: mise x -- just check-website
@@ -83,7 +83,7 @@ jobs:
             website/wrangler.jsonc
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          version: "2026.12.2"
+          version: "2026.12.6"
           install_args: node
       - name: Install the pinned provider tool without repository hooks
         working-directory: website
@@ -130,7 +130,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          version: "2026.12.2"
+          version: "2026.12.6"
           install_args: node just
       - run: mise x -- just setup
       - run: mise x -- just check-public-website

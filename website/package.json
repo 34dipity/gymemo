@@ -5,12 +5,12 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
-    "@types/node": "26.6.11",
-    "html-validate": "11.25.0",
+    "@types/node": "26.6.12",
+    "html-validate": "11.28.0",
     "http-server": "14.1.1",
     "parse5": "8.1.1",
     "stylelint": "18.2.0",
     "typescript": "7.0.2",
-    "wrangler": "4.171.0"
+    "wrangler": "4.173.0"
   }
 }
