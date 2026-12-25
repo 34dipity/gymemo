@@ -15,3 +15,36 @@ test("the publication archive keeps routing outside the static Worker", (): void
 	assert.ok("workers_dev" in config && config.workers_dev === false);
 	assert.ok("preview_urls" in config && config.preview_urls === false);
 });
+
+test("the shared publisher receives the tested Worker archive by ID", (): void => {
+	const workflow = readFileSync(
+		new URL("../../.github/workflows/website.yml", import.meta.url),
+		"utf8",
+	);
+	const publish = workflow.split("\n  publish:\n")[1];
+	assert.ok(publish);
+	const job = publish.split("\n  acceptance:\n")[0];
+	assert.ok(job);
+	assert.match(
+		job,
+		/^ {4}uses: 34dipity\/worker-sites\/\.github\/workflows\/publish-attested-site\.yml@[a-f0-9]{40}$/m,
+	);
+	assert.ok(
+		workflow.includes(
+			"tar --create --file website-candidate.tar --directory website public website-sbom.cdx.json wrangler.jsonc",
+		),
+	);
+	assert.ok(
+		workflow.includes(`artifact: \${{ steps.upload.outputs.artifact-id }}`),
+	);
+	assert.ok(job.includes(`artifact: \${{ needs.verify.outputs.artifact }}`));
+	assert.ok(job.includes("actions: read"));
+	assert.ok(!job.includes("environment:"));
+	assert.ok(job.includes("id-token: write"));
+	assert.ok(job.includes("attestations: read"));
+	assert.ok(!job.includes("secrets:"));
+	assert.ok(workflow.includes("actions/attest-build-provenance@"));
+	assert.ok(!workflow.includes("  push:"));
+	assert.ok(!workflow.includes("secrets: inherit"));
+	assert.ok(!workflow.includes("CLOUDFLARE_API_TOKEN"));
+});
