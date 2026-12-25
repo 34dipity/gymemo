@@ -7,7 +7,7 @@ use crate::{
 use serde_json::{Value, json};
 use std::{path::Path, time::Duration};
 
-const REPOSITORY: &str = "P4suta/gymemo";
+const REPOSITORY: &str = "34dipity/gymemo";
 const REPOSITORY_ID: u64 = 1_453_033_797;
 const OWNER_ID: u64 = 42_543_015;
 const ACCOUNT_NAME: &str = "gymemo-website-delivery";
@@ -148,11 +148,11 @@ pub fn run_native(host: &mut impl Host, root: &Path, arguments: &[String]) -> Re
     };
     let connection = identifier(&json!({"slug":arguments[1]}), "slug")?;
     repository_scope(
-        &gh(host, root, "repos/P4suta/gymemo")?,
+        &gh(host, root, "repos/34dipity/gymemo")?,
         &gh(
             host,
             root,
-            "repos/P4suta/gymemo/actions/oidc/customization/sub",
+            "repos/34dipity/gymemo/actions/oidc/customization/sub",
         )?,
     )?;
     let api = Doppler::open(host, root)?;
@@ -281,9 +281,12 @@ fn repository_scope(repository: &Value, subject: &Value) -> Result<String> {
             && repository["owner"]["id"].as_u64() == Some(OWNER_ID)
             && repository["default_branch"].as_str() == Some("main")
             && repository["private"].as_bool() == Some(false),
-        || "Delivery setup requires the public P4suta/gymemo repository and its main branch".into(),
+        || {
+            "Delivery setup requires the public 34dipity/gymemo repository and its main branch"
+                .into()
+        },
     )?;
-    let prefix = format!("repo:P4suta@{OWNER_ID}/gymemo@{REPOSITORY_ID}");
+    let prefix = format!("repo:34dipity@{OWNER_ID}/gymemo@{REPOSITORY_ID}");
     ensure(
         subject["use_default"].as_bool() == Some(true)
             && subject["use_immutable_subject"].as_bool() == Some(true)
@@ -319,13 +322,13 @@ fn identity_payload(prefix: &str) -> Value {
             "discovery_url":"https://token.actions.githubusercontent.com",
             "claims_type":"exact",
             "claims":{
-                "aud":["https://github.com/P4suta"],
+                "aud":["https://github.com/34dipity"],
                 "sub":[format!("{prefix}:environment:{ENVIRONMENT}")],
                 "repository_id":[REPOSITORY_ID.to_string()],
                 "repository_owner_id":[OWNER_ID.to_string()],
                 "workflow_ref":[
-                    "P4suta/gymemo/.github/workflows/website.yml@refs/heads/main",
-                    "P4suta/gymemo/.github/workflows/credentials.yml@refs/heads/main"
+                    "34dipity/gymemo/.github/workflows/website.yml@refs/heads/main",
+                    "34dipity/gymemo/.github/workflows/credentials.yml@refs/heads/main"
                 ],
                 "ref":["refs/heads/main"],
                 "event_name":["workflow_dispatch"]
@@ -538,7 +541,7 @@ fn inspect_integrations(host: &mut impl Host, workplace: &str, api: &Doppler) ->
             )?;
             let name = github_destination(&options)?;
             host.print(&format!(
-                "Integration {slug} can sync Actions secrets to P4suta/{name} ({REPOSITORY_ID})"
+                "Integration {slug} can sync Actions secrets to 34dipity/{name} ({REPOSITORY_ID})"
             ));
         }
     }
@@ -550,7 +553,7 @@ fn inspect_integrations(host: &mut impl Host, workplace: &str, api: &Doppler) ->
 }
 
 fn github_destination(value: &Value) -> Result<String> {
-    let repositories = value["options"]["repos"]["P4suta"]
+    let repositories = value["options"]["repos"]["34dipity"]
         .as_array()
         .ok_or_else(|| Failure::new("Doppler omitted GitHub repository options"))?;
     let matching = repositories
@@ -565,7 +568,7 @@ fn github_destination(value: &Value) -> Result<String> {
     ensure(
         repository["name"].as_str() == Some("gymemo")
             && repository["owner"]["id"].as_u64() == Some(OWNER_ID)
-            && repository["owner"]["login"].as_str() == Some("P4suta")
+            && repository["owner"]["login"].as_str() == Some("34dipity")
             && repository["archived"].as_bool() == Some(false),
         || "Doppler's GitHub destination has a different owner, name, or archive state".into(),
     )?;
@@ -573,11 +576,11 @@ fn github_destination(value: &Value) -> Result<String> {
 }
 
 pub fn run(host: &mut impl Host, root: &Path, workplace: &str, apply: bool) -> Result<()> {
-    let repository = gh(host, root, "repos/P4suta/gymemo")?;
+    let repository = gh(host, root, "repos/34dipity/gymemo")?;
     let subject = gh(
         host,
         root,
-        "repos/P4suta/gymemo/actions/oidc/customization/sub",
+        "repos/34dipity/gymemo/actions/oidc/customization/sub",
     )?;
     let prefix = repository_scope(&repository, &subject)?;
     let api = Doppler::open(host, root)?;
@@ -691,7 +694,7 @@ fn configure(
     let variable = gh(
         host,
         root,
-        "repos/P4suta/gymemo/environments/website-production/variables/DOPPLER_IDENTITY_ID",
+        "repos/34dipity/gymemo/environments/website-production/variables/DOPPLER_IDENTITY_ID",
     )?;
     ensure(variable["value"].as_str() == Some(&identity_id), || {
         "GitHub didn't preserve the Doppler identity variable".into()
@@ -712,14 +715,14 @@ mod tests {
     }
 
     fn subject() -> Value {
-        json!({"use_default":true,"use_immutable_subject":true,"sub_claim_prefix":"repo:P4suta@42543015/gymemo@1453033797"})
+        json!({"use_default":true,"use_immutable_subject":true,"sub_claim_prefix":"repo:34dipity@42543015/gymemo@1453033797"})
     }
 
     #[test]
     fn the_identity_binds_the_actual_public_repository_and_immutable_subject() -> Result<()> {
         assert_eq!(
             repository_scope(&repository(), &subject())?,
-            "repo:P4suta@42543015/gymemo@1453033797"
+            "repo:34dipity@42543015/gymemo@1453033797"
         );
         Ok(())
     }
@@ -740,7 +743,7 @@ mod tests {
         for (key, value) in [
             ("use_default", json!(false)),
             ("use_immutable_subject", json!(false)),
-            ("sub_claim_prefix", json!("repo:P4suta/another")),
+            ("sub_claim_prefix", json!("repo:34dipity/another")),
         ] {
             let mut changed = subject();
             changed[key] = value;

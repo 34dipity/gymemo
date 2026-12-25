@@ -2,7 +2,7 @@ use super::*;
 use crate::host::fake::{FakeHost, Fault};
 use mockito::{Matcher, Mock, Server};
 
-const PREFIX: &str = "repo:P4suta@42543015/gymemo@1453033797";
+const PREFIX: &str = "repo:34dipity@42543015/gymemo@1453033797";
 const TOKEN: &str = "dp.ct.fixture";
 const SLUG: &str = "00000000-0000-0000-0000-000000000001";
 const IDENTITY: &str = "00000000-0000-0000-0000-000000000002";
@@ -48,13 +48,13 @@ fn identity() -> Value {
             "discovery_url":"https://token.actions.githubusercontent.com",
             "claims_type":"exact",
             "claims":{
-                "aud":["https://github.com/P4suta"],
-                "sub":["repo:P4suta@42543015/gymemo@1453033797:environment:website-production"],
+                "aud":["https://github.com/34dipity"],
+                "sub":["repo:34dipity@42543015/gymemo@1453033797:environment:website-production"],
                 "repository_id":["1453033797"],
                 "repository_owner_id":["42543015"],
                 "workflow_ref":[
-                    "P4suta/gymemo/.github/workflows/website.yml@refs/heads/main",
-                    "P4suta/gymemo/.github/workflows/credentials.yml@refs/heads/main"
+                    "34dipity/gymemo/.github/workflows/website.yml@refs/heads/main",
+                    "34dipity/gymemo/.github/workflows/credentials.yml@refs/heads/main"
                 ],
                 "ref":["refs/heads/main"],
                 "event_name":["workflow_dispatch"]
@@ -66,7 +66,7 @@ fn identity() -> Value {
 fn variable_host() -> FakeHost {
     let mut host = FakeHost::new();
     host.prints(
-        "website-production/variables/DOPPLER_IDENTITY_ID",
+        "repos/34dipity/gymemo/environments/website-production/variables/DOPPLER_IDENTITY_ID",
         &json!({"name":"DOPPLER_IDENTITY_ID","value":IDENTITY}).to_string(),
     );
     host
@@ -129,9 +129,9 @@ fn provider_metadata_accepts_large_pages_and_refuses_oversized_bodies() -> Resul
 fn public_setup_commands_reach_private_authentication_before_provider_access() {
     let prepare = || {
         let mut host = FakeHost::new();
-        host.prints("\"repos/P4suta/gymemo\"", &json!({"id":1453033797,"full_name":"P4suta/gymemo","owner":{"id":42543015},"default_branch":"main","private":false}).to_string());
+        host.prints("\"repos/34dipity/gymemo\"", &json!({"id":1453033797,"full_name":"34dipity/gymemo","owner":{"id":42543015},"default_branch":"main","private":false}).to_string());
         host.prints(
-            "actions/oidc/customization/sub",
+            "repos/34dipity/gymemo/actions/oidc/customization/sub",
             &json!({"use_default":true,"use_immutable_subject":true,"sub_claim_prefix":PREFIX})
                 .to_string(),
         );
@@ -611,9 +611,9 @@ fn integration_inspection_reads_only_metadata_from_the_selected_workplace() -> R
         &mut server,
         "GET",
         "/v3/integrations/integration/options?integration=connection-1",
-        json!({"options":{"hasMoreRepos":false,"repos":{"P4suta":[{
+        json!({"options":{"hasMoreRepos":false,"repos":{"34dipity":[{
             "name":"gymemo","id":1453033797,"archived":false,
-            "owner":{"id":42543015,"login":"P4suta"}
+            "owner":{"id":42543015,"login":"34dipity"}
         }]}},"credential":"do-not-print"}),
     );
     let post = server.mock("POST", Matcher::Any).expect(0).create();
@@ -636,25 +636,25 @@ fn integration_inspection_reads_only_metadata_from_the_selected_workplace() -> R
     assert!(
         host.output
             .iter()
-            .any(|line| line.contains("P4suta/gymemo"))
+            .any(|line| line.contains("34dipity/gymemo"))
     );
     Ok(())
 }
 
 #[test]
 fn github_destination_requires_the_exact_live_repository() -> Result<()> {
-    let value = json!({"options":{"hasMoreRepos":false,"repos":{"P4suta":[{
+    let value = json!({"options":{"hasMoreRepos":false,"repos":{"34dipity":[{
         "name":"gymemo","id":1453033797,"archived":false,
-        "owner":{"id":42543015,"login":"P4suta"}
+        "owner":{"id":42543015,"login":"34dipity"}
     }]}}});
     assert_eq!(github_destination(&value)?, "gymemo");
     for (pointer, replacement) in [
-        ("/options/repos/P4suta/0/name", json!("another-project")),
-        ("/options/repos/P4suta/0/id", json!(1453033798_u64)),
-        ("/options/repos/P4suta/0/archived", json!(true)),
-        ("/options/repos/P4suta/0/owner/id", json!(42543016_u64)),
+        ("/options/repos/34dipity/0/name", json!("another-project")),
+        ("/options/repos/34dipity/0/id", json!(1453033798_u64)),
+        ("/options/repos/34dipity/0/archived", json!(true)),
+        ("/options/repos/34dipity/0/owner/id", json!(42543016_u64)),
         (
-            "/options/repos/P4suta/0/owner/login",
+            "/options/repos/34dipity/0/owner/login",
             json!("another-owner"),
         ),
     ] {
@@ -665,15 +665,15 @@ fn github_destination_requires_the_exact_live_repository() -> Result<()> {
     for invalid in [
         Value::Null,
         json!({"options":{"repos":{}}}),
-        json!({"options":{"hasMoreRepos":false,"repos":{"P4suta":[]}}}),
-        json!({"options":{"hasMoreRepos":true,"repos":{"P4suta":[]}}}),
+        json!({"options":{"hasMoreRepos":false,"repos":{"34dipity":[]}}}),
+        json!({"options":{"hasMoreRepos":true,"repos":{"34dipity":[]}}}),
     ] {
         assert!(github_destination(&invalid).is_err());
     }
     let mut duplicate = value.clone();
-    duplicate["options"]["repos"]["P4suta"] = json!([
-        value["options"]["repos"]["P4suta"][0],
-        value["options"]["repos"]["P4suta"][0]
+    duplicate["options"]["repos"]["34dipity"] = json!([
+        value["options"]["repos"]["34dipity"][0],
+        value["options"]["repos"]["34dipity"][0]
     ]);
     assert!(github_destination(&duplicate).is_err());
     Ok(())
@@ -977,7 +977,10 @@ fn native_sync_refuses_incomplete_variables_and_untracked_secret_copies() {
 
 fn native_host(purpose: NativePurpose, state: Option<&str>) -> FakeHost {
     let mut host = FakeHost::new();
-    let base = format!("repos/P4suta/gymemo/environments/{}", purpose.environment());
+    let base = format!(
+        "repos/34dipity/gymemo/environments/{}",
+        purpose.environment()
+    );
     host.prints(
         &format!("{base}\""),
         &json!({
@@ -1043,7 +1046,7 @@ fn native_metadata(server: &mut mockito::ServerGuard, purpose: NativePurpose) ->
             server,
             "GET",
             "/v3/integrations/integration/options?integration=connection-1",
-            json!({"options":{"repos":{"P4suta":[{"name":"gymemo","id":1453033797,"archived":false,"owner":{"id":42543015,"login":"P4suta"}}]}}}),
+            json!({"options":{"repos":{"34dipity":[{"name":"gymemo","id":1453033797,"archived":false,"owner":{"id":42543015,"login":"34dipity"}}]}}}),
         ),
     ]
 }
