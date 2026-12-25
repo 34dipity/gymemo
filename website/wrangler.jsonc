@@ -8,8 +8,5 @@
     "directory": "./public",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
-  },
-  "routes": [
-    { "pattern": "gymemo.yasunobu.dev", "custom_domain": true }
-  ]
+  }
 }
