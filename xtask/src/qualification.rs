@@ -8,7 +8,7 @@ use serde_json::Value;
 use std::{fmt, path::Path};
 
 const CONTEXT: &str = "Local qualification";
-const REPOSITORY: &str = "repos/P4suta/gymemo";
+const REPOSITORY: &str = "repos/34dipity/gymemo";
 
 pub(crate) struct Commit(String);
 
@@ -227,7 +227,7 @@ fn status(host: &mut impl Host, root: &Path, source: &Commit, verdict: Verdict) 
             "--raw-field",
             "description=Local native, simulator, sanitizer, mutation, and proof checks",
             "--raw-field",
-            &format!("target_url=https://github.com/P4suta/gymemo/blob/{source}/docs/verification.md#local-release-qualification"),
+            &format!("target_url=https://github.com/34dipity/gymemo/blob/{source}/docs/verification.md#local-release-qualification"),
         ]),
     )?;
     ensure(
@@ -245,7 +245,7 @@ fn admit_remote_source(host: &mut impl Host, root: &Path, source: &Commit) -> Re
             && repository["owner"]["id"].as_u64() == Some(42_543_015)
             && repository["default_branch"].as_str() == Some("main")
             && repository["private"].as_bool() == Some(false),
-        || "Qualification requires the public P4suta/gymemo repository and main branch".into(),
+        || "Qualification requires the public 34dipity/gymemo repository and main branch".into(),
     )?;
     let comparison = metadata(
         host,
@@ -393,7 +393,7 @@ mod tests {
 
     fn prepared() -> FakeHost {
         let mut host = FakeHost::new();
-        host.prints("\"repos/P4suta/gymemo\"", &json!({"id":1453033797,"owner":{"id":42543015},"default_branch":"main","private":false}).to_string());
+        host.prints("\"repos/34dipity/gymemo\"", &json!({"id":1453033797,"owner":{"id":42543015},"default_branch":"main","private":false}).to_string());
         host.prints("\"rev-parse\"", &format!("{SOURCE}\n"));
         host.prints("\"status\" \"--porcelain=v1\"", "");
         host.prints("\"simctl\" \"list\" \"devices\"", &json!({"devices":{
@@ -411,7 +411,7 @@ mod tests {
                 .to_string(),
         );
         host.prints(
-            "repos/P4suta/gymemo/compare/",
+            "repos/34dipity/gymemo/compare/",
             &json!({"status":"identical","ahead_by":0,"merge_base_commit":{"sha":SOURCE}})
                 .to_string(),
         );
@@ -490,7 +490,7 @@ mod tests {
             ("\"status\" \"--porcelain=v1\"", " M App/GymemoApp.swift\n"),
             ("\"simctl\" \"list\" \"devices\"", "{\"devices\":{}}"),
             (
-                "repos/P4suta/gymemo/compare/",
+                "repos/34dipity/gymemo/compare/",
                 "{\"status\":\"ahead\",\"ahead_by\":1}",
             ),
         ] {
@@ -608,13 +608,13 @@ mod tests {
             let mut invalid = valid.clone();
             *invalid.pointer_mut(pointer).unwrap() = replacement;
             let mut host = prepared();
-            host.prints("\"repos/P4suta/gymemo\"", &invalid.to_string());
+            host.prints("\"repos/34dipity/gymemo\"", &invalid.to_string());
             let failure = admit_remote_source(&mut host, Path::new("/repo"), &source)
                 .expect_err("a different repository property");
             assert!(
                 failure
                     .to_string()
-                    .contains("requires the public P4suta/gymemo"),
+                    .contains("requires the public 34dipity/gymemo"),
                 "{pointer}"
             );
             assert_eq!(host.transcript().len(), 1);
@@ -685,6 +685,12 @@ mod tests {
                 .expect("final status")
                 .contains("state=success")
         );
+        assert!(
+            lines
+                .iter()
+                .filter(|line| line.contains("\"POST\""))
+                .all(|line| line.contains("=https://github.com/34dipity/gymemo/blob/"))
+        );
         Ok(())
     }
 
@@ -738,7 +744,7 @@ mod tests {
         host.prints(
             "/statuses?per_page=100&page=1",
             &json!([{
-                "url":"https://api.github.com/repos/P4suta/gymemo/statuses/0123456789abcdef0123456789abcdef01234567",
+                "url":"https://api.github.com/repos/34dipity/gymemo/statuses/0123456789abcdef0123456789abcdef01234567",
                 "context":"local QUALIFICATION","state":"success","creator":{"id":42543015}
             }])
             .to_string(),
@@ -755,13 +761,13 @@ mod tests {
     #[test]
     fn stale_failed_missing_and_other_creators_statuses_are_refused() {
         let valid = json!([{
-            "url":"https://api.github.com/repos/P4suta/gymemo/statuses/0123456789abcdef0123456789abcdef01234567",
+            "url":"https://api.github.com/repos/34dipity/gymemo/statuses/0123456789abcdef0123456789abcdef01234567",
             "context":"Local qualification","state":"success","creator":{"id":42543015}
         }]);
         for (path, value) in [
             (
                 "/0/url",
-                json!("https://api.github.com/repos/P4suta/gymemo/statuses/another"),
+                json!("https://api.github.com/repos/34dipity/gymemo/statuses/another"),
             ),
             ("/0/context", json!("Another check")),
             ("/0/state", json!("failure")),
@@ -792,7 +798,7 @@ mod tests {
     #[test]
     fn the_newest_context_wins_and_status_pagination_is_bounded() -> Result<()> {
         let passed = json!({
-            "url":"https://api.github.com/repos/P4suta/gymemo/statuses/0123456789abcdef0123456789abcdef01234567",
+            "url":"https://api.github.com/repos/34dipity/gymemo/statuses/0123456789abcdef0123456789abcdef01234567",
             "context":"Local qualification","state":"success","creator":{"id":42543015}
         });
         let mut failed = passed.clone();

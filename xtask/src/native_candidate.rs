@@ -12,7 +12,7 @@ use std::path::Path;
 
 mod upload;
 
-const BUILDER: &str = "P4suta/gymemo/.github/workflows/native-candidate.yml@refs/heads/main";
+const BUILDER: &str = "34dipity/gymemo/.github/workflows/native-candidate.yml@refs/heads/main";
 
 pub fn run(host: &mut impl Host, root: &Path, arguments: &[String], seal: bool) -> Result<()> {
     let selection = Selection::parse(arguments)?;
@@ -309,7 +309,7 @@ fn seal_candidate(
     let artifact_digest = digest(host, root, &root.join("native-candidate.tar"))?;
     let candidate = CandidateManifest {
         schema: 1,
-        repository: "P4suta/gymemo".into(),
+        repository: "34dipity/gymemo".into(),
         repository_id: 1453033797,
         builder: BUILDER.into(),
         identity: identity.clone(),
@@ -349,9 +349,9 @@ fn verify_candidate(
                 "verify",
                 artifact,
                 "--repo",
-                "P4suta/gymemo",
+                "34dipity/gymemo",
                 "--signer-workflow",
-                "P4suta/gymemo/.github/workflows/native-candidate.yml",
+                "34dipity/gymemo/.github/workflows/native-candidate.yml",
                 "--source-ref",
                 "refs/heads/main",
                 "--source-digest",
@@ -366,7 +366,7 @@ fn verify_candidate(
         root,
         Invocation::new("gh").args([
             "api",
-            &format!("repos/P4suta/gymemo/actions/runs/{}", identity.run_id),
+            &format!("repos/34dipity/gymemo/actions/runs/{}", identity.run_id),
         ]),
     )?;
     ensure(
@@ -530,7 +530,7 @@ fn admit_manifest(
     };
     ensure(
         wire.schema == 1
-            && wire.repository == "P4suta/gymemo"
+            && wire.repository == "34dipity/gymemo"
             && wire.repository_id == 1453033797
             && wire.builder == BUILDER
             && identity == *expected
@@ -783,13 +783,13 @@ mod tests {
     pub(super) fn prepare_verification() -> FakeHost {
         let mut host = FakeHost::new();
         let source = &arguments()[1];
-        host.prints("\"repos/P4suta/gymemo\"",&json!({"id":1453033797,"owner":{"id":42543015},"default_branch":"main","private":false}).to_string());
+        host.prints("\"repos/34dipity/gymemo\"",&json!({"id":1453033797,"owner":{"id":42543015},"default_branch":"main","private":false}).to_string());
         host.prints(
-            "repos/P4suta/gymemo/compare/",
+            "repos/34dipity/gymemo/compare/",
             &json!({"status":"identical","ahead_by":0,"merge_base_commit":{"sha":source}})
                 .to_string(),
         );
-        host.prints("/statuses?",&json!([{"context":"Local qualification","state":"success","creator":{"id":42543015},"url":format!("https://api.github.com/repos/P4suta/gymemo/statuses/{source}")}]).to_string());
+        host.prints("/statuses?",&json!([{"context":"Local qualification","state":"success","creator":{"id":42543015},"url":format!("https://api.github.com/repos/34dipity/gymemo/statuses/{source}")}]).to_string());
         host.prints("\"show\"", "1.0.0\n");
         host.prints("actions/runs/1234", &json!({"id":1234,"run_number":17,"head_sha":source,"head_branch":"main","event":"workflow_dispatch","path":".github/workflows/native-candidate.yml","conclusion":"success","head_repository":{"id":1453033797}}).to_string());
         host.file("/repo/native-candidate.json", &manifest().to_string());
@@ -1074,7 +1074,7 @@ mod tests {
         let run_json = metadata(
             &mut base,
             Path::new("/repo"),
-            Invocation::new("gh").args(["api", "repos/P4suta/gymemo/actions/runs/1234"]),
+            Invocation::new("gh").args(["api", "repos/34dipity/gymemo/actions/runs/1234"]),
         )
         .unwrap();
         for (pointer, replacement) in [
@@ -1160,7 +1160,7 @@ mod tests {
 
     fn manifest() -> Value {
         let bundle = |identifier, platform, architectures: Vec<&str>| json!({"identifier":identifier,"platform":platform,"architectures":architectures,"executableSha256":"c".repeat(64),"privacySha256":"d".repeat(64)});
-        json!({"schema":1,"repository":"P4suta/gymemo","repositoryId":1453033797_u64,"builder":BUILDER,"identity":identity(),"artifact":{"name":"native-candidate.tar","sha256":"a".repeat(64)},"sbom":{"name":"native-sbom.cdx.json","sha256":"b".repeat(64)},"bundles":[bundle("com.p4suta.gymemo","iPhoneOS",vec!["arm64"]),bundle("com.p4suta.gymemo.watchkitapp","WatchOS",vec!["arm64","arm64_32"])],"checks":[{"context":"Local qualification","state":"success","creatorId":42543015}]})
+        json!({"schema":1,"repository":"34dipity/gymemo","repositoryId":1453033797_u64,"builder":"34dipity/gymemo/.github/workflows/native-candidate.yml@refs/heads/main","identity":identity(),"artifact":{"name":"native-candidate.tar","sha256":"a".repeat(64)},"sbom":{"name":"native-sbom.cdx.json","sha256":"b".repeat(64)},"bundles":[bundle("com.p4suta.gymemo","iPhoneOS",vec!["arm64"]),bundle("com.p4suta.gymemo.watchkitapp","WatchOS",vec!["arm64","arm64_32"])],"checks":[{"context":"Local qualification","state":"success","creatorId":42543015}]})
     }
 
     #[test]

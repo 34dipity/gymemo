@@ -227,7 +227,7 @@ fn previous_recoveries(
     let listing = pages(
         host,
         root,
-        "repos/P4suta/gymemo/actions/workflows/native-upload.yml/runs?event=workflow_dispatch&branch=main&per_page=100".into(),
+        "repos/34dipity/gymemo/actions/workflows/native-upload.yml/runs?event=workflow_dispatch&branch=main&per_page=100".into(),
     )?;
     for run in records(&listing, "workflow_runs")? {
         let id = run["id"]
@@ -256,7 +256,7 @@ fn previous_recoveries(
         let jobs = pages(
             host,
             root,
-            format!("repos/P4suta/gymemo/actions/runs/{id}/jobs?filter=all&per_page=100"),
+            format!("repos/34dipity/gymemo/actions/runs/{id}/jobs?filter=all&per_page=100"),
         )?;
         unattempted_uploads(&records(&jobs, "jobs")?)?;
     }
@@ -311,7 +311,7 @@ pub(super) fn run(host: &mut impl Host, root: &Path, arguments: &[String]) -> Re
         root,
         Invocation::new("gh").args([
             "api",
-            &format!("repos/P4suta/gymemo/actions/runs/{signing}"),
+            &format!("repos/34dipity/gymemo/actions/runs/{signing}"),
         ]),
     )?;
     let origin = origin(&run, signing, current)?;
@@ -323,7 +323,7 @@ pub(super) fn run(host: &mut impl Host, root: &Path, arguments: &[String]) -> Re
     let jobs = pages(
         host,
         root,
-        format!("repos/P4suta/gymemo/actions/runs/{signing}/jobs?filter=all&per_page=100"),
+        format!("repos/34dipity/gymemo/actions/runs/{signing}/jobs?filter=all&per_page=100"),
     )?;
     history(&jobs, &origin.route)?;
     if origin.route == Route::Recovery {
@@ -344,7 +344,7 @@ pub(super) fn run(host: &mut impl Host, root: &Path, arguments: &[String]) -> Re
                 "download",
                 &signing.to_string(),
                 "--repo",
-                "P4suta/gymemo",
+                "34dipity/gymemo",
                 "--name",
                 "native-signed-attempt-1",
                 "--dir",
@@ -360,9 +360,9 @@ pub(super) fn run(host: &mut impl Host, root: &Path, arguments: &[String]) -> Re
             .arg(&archive)
             .args([
                 "--repo",
-                "P4suta/gymemo",
+                "34dipity/gymemo",
                 "--signer-workflow",
-                "P4suta/gymemo/.github/workflows/native-delivery.yml",
+                "34dipity/gymemo/.github/workflows/native-delivery.yml",
                 "--source-ref",
                 "refs/heads/main",
                 "--source-digest",
@@ -552,8 +552,19 @@ mod tests {
                         Failure::new("The admission protocol omitted a required operation")
                     })
             };
-            assert!(position("native-delivery.yml\"")? < position("\"--extract\" \"--file\"")?);
-            assert!(position("native-candidate.yml\"")? < position("write /repo/outputs")?);
+            let signer = |workflow: &str| {
+                position(&format!(
+                    "\"34dipity/gymemo\" \"--signer-workflow\" \"34dipity/gymemo/.github/workflows/{workflow}\""
+                ))
+            };
+            assert!(signer("native-delivery.yml")? < position("\"--extract\" \"--file\"")?);
+            assert!(signer("native-candidate.yml")? < position("write /repo/outputs")?);
+            assert!(
+                transcript
+                    .iter()
+                    .filter(|line| line.contains("\"gh\""))
+                    .all(|line| line.contains("34dipity/gymemo"))
+            );
             assert_eq!(
                 transcript
                     .iter()
@@ -674,7 +685,10 @@ mod tests {
                     {"id":12},
                     {"id":10,"display_title":title,"head_branch":"main","event":"workflow_dispatch","path":".github/workflows/native-upload.yml","status":"completed"}
                 ]}]).to_string());
-                host.prints("runs/10/jobs?", &jobs(outcome).to_string());
+                host.prints(
+                    "repos/34dipity/gymemo/actions/runs/10/jobs?",
+                    &jobs(outcome).to_string(),
+                );
                 let result = run(&mut host, Path::new("/repo"), &arguments(true));
                 assert_eq!(result.is_ok(), outcome == "skipped", "{title}: {outcome}");
                 if outcome != "skipped" {

@@ -32,7 +32,7 @@ Privacy tours bind each newly reached fact to a captured text frame.
 With Increase Contrast, the image check requires at least 4.5:1 for fully visible text in the content area and navigation bar.
 The measurement uses the [Web Content Accessibility Guidelines contrast calculation](https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio).
 Missing reached facts, ambiguous measurements, and insufficient contrast fail the check.
-The [iOS 26.4 Simulator contrast audit timeout](https://github.com/P4suta/gymemo/issues/27) also occurs when contrast runs alone.
+The [iOS 26.4 Simulator contrast audit timeout](https://github.com/34dipity/gymemo/issues/27) also occurs when contrast runs alone.
 Privacy tours measure contrast from rendered pixels and keep the remaining [Apple accessibility audits](https://developer.apple.com/documentation/accessibility/performing-accessibility-audits-for-your-app).
 Other screens keep the SDK contrast audit and their existing measured checks.
 Identified set numbers, prior sessions, exercise-section headers, and the sample Seated Row management button also bind reported contrast issues to unique frames captured before the audit.

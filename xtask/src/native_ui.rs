@@ -8,7 +8,7 @@ use crate::{
 use serde::{Deserialize, de::DeserializeOwned};
 use std::path::Path;
 
-const REPOSITORY: &str = "repos/P4suta/gymemo";
+const REPOSITORY: &str = "repos/34dipity/gymemo";
 const JOBS: [&str; 3] = [
     "Build Mac UI products",
     "Sign Mac UI products",
@@ -89,7 +89,8 @@ pub fn require(host: &mut impl Host, root: &Path, source: &str) -> Result<()> {
             && run.conclusion.as_deref() == Some("success")
             && run.repository.id == 1_453_033_797
             && run.head_repository.id == 1_453_033_797
-            && run.html_url == format!("https://github.com/P4suta/gymemo/actions/runs/{}", run.id),
+            && run.html_url
+                == format!("https://github.com/34dipity/gymemo/actions/runs/{}", run.id),
         || "The latest Mac UI run must succeed on the exact main source in this repository".into(),
     )?;
     let jobs: Jobs = metadata(
@@ -210,7 +211,7 @@ mod tests {
             "id":123,"run_attempt":1,"head_sha":SOURCE,"head_branch":"main",
             "path":".github/workflows/native-ui.yml","event":"workflow_dispatch",
             "status":"completed","conclusion":"success",
-            "html_url":"https://github.com/P4suta/gymemo/actions/runs/123",
+            "html_url":"https://github.com/34dipity/gymemo/actions/runs/123",
             "repository":{"id":1453033797},"head_repository":{"id":1453033797}
         }]})
     }
@@ -243,6 +244,7 @@ mod tests {
         require(&mut host, root(), SOURCE)?;
         assert_eq!(host.transcript().len(), 2);
         let lookup = &host.transcript()[0];
+        assert!(lookup.contains("\"repos/34dipity/gymemo/actions/"));
         assert!(lookup.contains(&format!("head_sha={SOURCE}")));
         assert!(lookup.contains("event=workflow_dispatch"));
         assert!(lookup.contains("per_page=1"));
@@ -317,7 +319,7 @@ mod tests {
         let mut metadata = run();
         metadata["workflow_runs"][0]["id"] = json!(0);
         metadata["workflow_runs"][0]["html_url"] =
-            json!("https://github.com/P4suta/gymemo/actions/runs/0");
+            json!("https://github.com/34dipity/gymemo/actions/runs/0");
         let mut host = prepared();
         host.prints(
             "/actions/workflows/native-ui.yml/runs?",
