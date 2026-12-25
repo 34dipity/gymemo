@@ -36,7 +36,7 @@ jobs:
         with:
           app-id: ${{ vars.RELEASE_PLEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
-          owner: P4suta
+          owner: ${{ github.repository_owner }}
           repositories: gymemo
           permission-contents: read
           permission-issues: read
@@ -44,7 +44,7 @@ jobs:
       - name: Require access to the intended repository alone
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: gh api installation/repositories --jq '.total_count == 1 and .repositories[0].id == 1453033797 and .repositories[0].full_name == "P4suta/gymemo"' | jq --exit-status .
+        run: gh api installation/repositories --jq '.total_count == 1 and .repositories[0].id == 1453033797 and .repositories[0].full_name == "34dipity/gymemo"' | jq --exit-status .
   propose:
     name: Prepare a draft version PR
     needs: credentials
@@ -59,7 +59,7 @@ jobs:
         with:
           app-id: ${{ vars.RELEASE_PLEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
-          owner: P4suta
+          owner: ${{ github.repository_owner }}
           repositories: gymemo
           permission-contents: write
           permission-issues: write
@@ -85,7 +85,7 @@ jobs:
         with:
           app-id: ${{ vars.RELEASE_PLEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
-          owner: P4suta
+          owner: ${{ github.repository_owner }}
           repositories: gymemo
           permission-contents: write
           permission-issues: write
