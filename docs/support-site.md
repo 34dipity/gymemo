@@ -20,3 +20,14 @@ The [credential workflow](../.github/workflows/credentials.yml) checks authentic
 `mise x -- just setup-delivery WORKPLACE` plans the narrowly scoped Doppler identity setup.
 Adding `--apply` creates the matching account and identity, refuses conflicting existing permissions, and verifies the GitHub environment variable.
 The [hosting decision](adr/serve-support-pages-from-the-app-repository.md) separates website publication from app distribution.
+
+## Domain checks
+
+The `routes` entry in `website/wrangler.jsonc` bound `gymemo.yasunobu.dev` to `gymemo-support`.
+Terraform imported the existing Custom Domain without changing the binding.
+Wrangler [keeps the existing route](https://developers.cloudflare.com/workers/wrangler/configuration/#source-of-truth) when the configuration omits both route keys and sets `workers_dev` to false.
+
+Before approving publication, run `mise x -- just plan worker-site-gymemo` in [worker-sites](https://github.com/34dipity/worker-sites/blob/main/docs/import-existing-settings.md).
+Require an empty plan.
+After publication, run the same plan and confirm the public browser checks pass.
+If the plan reports a change, pause publication and compare the live binding with the catalog.
