@@ -79,15 +79,12 @@ The signing job verifies provenance, signs the app and nested UI runner with the
 A fresh hosted Mac verifies those products, registers the app with Launch Services, and runs the complete suite without signing credentials.
 No job uploads a build to App Store Connect.
 
-The `xcode-27` runner label can serve both [macOS 27.0.1][mac-test-image-27-0] and [macOS 27.2][mac-test-image-27-2] during an image rollout.
+The `xcode-27` runner label can serve both [macOS 27.0.1](https://github.com/actions/runner-images/blob/xcode-27-arm64/20261104.0337/images/macos/xcode-27-arm64-Readme.md#xcode) and [macOS 27.2](https://github.com/actions/runner-images/blob/xcode-27-arm64/20261119.0378/images/macos/xcode-27-arm64-Readme.md#xcode) during an image rollout.
 
 The build job uses Xcode 27.0 for test products that can run on both images.
 The test job selects Xcode 27.0 or 27.2 to match the hosted macOS runtime because App Intents Testing loads symbols tied to that runtime.
 An unsupported runtime fails with its version in the diagnostic.
 Release archives use Xcode 27.2.
-
-[mac-test-image-27-0]: https://github.com/actions/runner-images/blob/xcode-27-arm64/20261104.0337/images/macos/xcode-27-arm64-Readme.md#xcode
-[mac-test-image-27-2]: https://github.com/actions/runner-images/blob/xcode-27-arm64/20261119.0378/images/macos/xcode-27-arm64-Readme.md#xcode
 
 `mise x -- just require-mac-ui SHA` requires the most recently created exact-source main run and all three jobs to succeed in the same attempt.
 Pending, failed, missing, or different-source runs fail before the local suites start.
@@ -111,7 +108,7 @@ With `--confirm`, the command reads the installer certificate and password from 
 It requires one identity with the Mac App Store installer subject, its private key, the expected certificate fingerprint, and basic certificate trust.
 It checks the critical extensions of Apple's [installer submission profile](https://images.apple.com/certificateauthority/pdf/Apple_WWDR_CPS_v1.32.pdf#page=34), including digital signatures, package signing, and the installer marker.
 The delivery job validates the exported package signature with `pkgutil --check-signature` after signing.
-The embedded Mac profile is copied with mode 644 before signing.
+The signing job copies the embedded Mac profile with mode 644 before signing.
 The expanded package refuses files without read permission for other users and directories without read and search permission for other users.
 The new keychain preserves the default keychain and search list unless `--add-to-search-list` requests activation.
 A failed import restores the search policy and deletes its own keychain.
@@ -120,7 +117,7 @@ Both credential verification and delivery build the Rust controller and its Swif
 The protected job verifies both before import.
 The Rust controller selects productbuild as the trusted tool and gives the bridge private inputs through a cleared child environment.
 The bridge returns only public certificate metadata and numeric Security status.
-It applies an explicit access object during PKCS#12 import, following Apple's [trusted-app access semantics](https://developer.apple.com/documentation/security/secaccesscreate(_:_:_:)).
+The bridge applies an explicit access object when it imports the [Public-Key Cryptography Standards (PKCS) #12 file](https://www.rfc-editor.org/rfc/rfc7292), following Apple's [trusted-app access semantics](https://developer.apple.com/documentation/security/secaccesscreate(_:_:_:)).
 See [Grant installer access to productbuild](adr/grant-installer-access-to-productbuild.md).
 Artifacts passed across approval gates stay available for 35 days, matching GitHub's [workflow execution limit](https://docs.github.com/en/actions/reference/limits).
 visionOS uses explicit export options because the provider CLI can't generate its manual signing options.
@@ -158,10 +155,10 @@ The reusable boundary declares five required upload secret names, and the caller
 [GitHub requires callers to forward environment secret names](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow), and the protected upload environment supplies their values.
 The native source gate rejects missing declarations, broader inheritance, and changed references.
 
-The reusable workflow uses GitHub's supported [`./.github/workflows/` reference](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
-Pinned actionlint 1.7.12 can't parse the preferred self-repository syntax, as tracked in [actionlint issue 760](https://github.com/rhysd/actionlint/issues/760).
-One `self-repository` Zizmor exception preserves actionlint's reusable-input validation until actionlint supports that syntax.
-The source gate binds the exception to actionlint 1.7.12 and the exact local workflow reference, so a tool upgrade requires reconsideration.
+The caller uses [GitHub's same-repository syntax](https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/) to select `$/.github/workflows/native-upload.yml` at the calling commit.
+The source gate checks the exact reference, the protected environment, and the declared secrets.
+Arbitre checks the workflow inputs offline with the default profile.
+The actionlint configuration supports editors that use the earlier syntax.
 
 ## Version preparation
 
@@ -211,7 +208,8 @@ Linux can't execute those macOS API effects.
 The portable installer controller keeps credential, destination, identity, preference, and cleanup decisions inside the measured scope.
 A Rust syntax check rejects branches, comparisons, loops, macros, and selected predicate methods in the platform translation.
 Native Mac tests exercise disposable keychains, wrong-password refusal, invalid import, lock settings, and restored preferences without reading personal credentials.
-The Swift bridge maps file-based Security APIs and is exercised by those native tests rather than the package mutation run over `Sources`.
+Native tests exercise the Swift bridge to the file-based Security APIs.
+The package mutation run covers `Sources`.
 A generated fixture identity checks public metadata and confirms that the stored access policy names productbuild.
 The final protected delivery checks actual package signing with the selected installer identity.
 The dedicated credential workflow verifies actual certificate import.

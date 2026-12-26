@@ -5,7 +5,6 @@ rust = { version = "1.100.1", profile = "minimal", components = [
 ] }
 just = "1.59.0"
 node = "26.15.0"
-actionlint = "1.7.12"
 "github:jdx/arbitre" = "3.1.0"
 zizmor = "1.33.1"
 gitleaks = "8.30.1"
