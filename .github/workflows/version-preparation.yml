@@ -44,6 +44,7 @@ jobs:
       - name: Require access to the intended repository alone
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+        shell: bash
         run: gh api installation/repositories --jq '.total_count == 1 and .repositories[0].id == 1453033797 and .repositories[0].full_name == "34dipity/gymemo"' | jq --exit-status .
   propose:
     name: Prepare a draft version PR
