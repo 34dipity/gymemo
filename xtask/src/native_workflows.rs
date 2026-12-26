@@ -619,6 +619,58 @@ mod tests {
     use serde_json::json;
     use yaml_rust2::YamlEmitter;
 
+    fn action_steps<'a>(document: &'a Yaml, action: &'a str) -> impl Iterator<Item = &'a Yaml> {
+        document["jobs"]
+            .as_hash()
+            .into_iter()
+            .flat_map(|jobs| jobs.values())
+            .filter_map(|job| job["steps"].as_vec())
+            .flatten()
+            .filter(move |step| {
+                step["uses"]
+                    .as_str()
+                    .and_then(|value| value.split_once('@'))
+                    .is_some_and(|(name, _)| name == action)
+            })
+    }
+
+    fn installer(document: &Yaml) -> &str {
+        let mut steps = action_steps(document, "jdx/mise-action");
+        let first = steps.next().expect("The workflow must install mise");
+        let reference = first["uses"]
+            .as_str()
+            .expect("The action needs a reference");
+        assert_ne!(
+            reference, "jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db",
+            "The installer targets Node.js 20"
+        );
+        assert!(steps.all(|step| step["uses"] == first["uses"]));
+        reference
+    }
+
+    #[test]
+    fn checks_respect_the_event_base_and_share_the_website_and_ui_installer() -> Result<()> {
+        let checks = workflow(include_str!("../../.github/workflows/checks.yml"), &[])?;
+        let filter = action_steps(&checks, "dorny/paths-filter")
+            .next()
+            .expect("Checks need a scope filter");
+        assert_eq!(
+            filter["with"]["base"].as_str(),
+            Some("${{ github.event.merge_group.base_sha }}")
+        );
+        assert_ne!(
+            filter["uses"].as_str(),
+            Some("dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad")
+        );
+        for source in [
+            include_str!("../../.github/workflows/website.yml"),
+            include_str!("../../.github/workflows/native-ui.yml"),
+        ] {
+            assert_eq!(installer(&workflow(source, &[])?), installer(&checks));
+        }
+        Ok(())
+    }
+
     fn node<'a>(value: &'a mut Yaml, path: &[&str]) -> Result<&'a mut Yaml> {
         let Some((key, remaining)) = path.split_first() else {
             return Ok(value);
