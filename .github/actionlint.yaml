@@ -3,3 +3,7 @@ self-hosted-runner:
   labels:
     - xcode-27
     - ubuntu-26.04
+paths:
+  .github/workflows/native-delivery.yml:
+    ignore:
+      - '^reusable workflow call "\$/\.github/workflows/native-upload\.yml" at "uses" is not following the format '
