@@ -498,7 +498,7 @@ pub fn check(host: &mut impl Host, root: &Path) -> Result<()> {
     )?;
     ensure(
         delivery["jobs"]["upload"]["uses"].as_str()
-            == Some("./.github/workflows/native-upload.yml"),
+            == Some("$/.github/workflows/native-upload.yml"),
         || "Native delivery must use the shared upload boundary".into(),
     )?;
     let upload = workflow(&source(".github/workflows/native-upload.yml")?, UPLOAD)?;
@@ -525,15 +525,6 @@ pub fn check(host: &mut impl Host, root: &Path) -> Result<()> {
     ensure(
         upload["run-name"].as_str() == Some("Upload signed run ${{ inputs.signing_run }}"),
         || "Native upload history requires its signing-run identity".into(),
-    )?;
-    let pins: toml::Value = toml::from_str(&source("mise.toml")?)
-        .map_err(|error| Failure::new(format!("Read the workflow tool pins: {error}")))?;
-    ensure(
-        pins.get("tools")
-            .and_then(|tools| tools.get("actionlint"))
-            .and_then(toml::Value::as_str)
-            == Some("1.7.12"),
-        || "Review the local workflow compatibility exception when actionlint changes".into(),
     )?;
     host.print(
         "PASS native workflows: cancellation, prerequisites, explicit export, sandbox, and upload boundary",
@@ -739,11 +730,10 @@ mod tests {
         Ok(output)
     }
 
-    fn source_host(delivery: &str, upload: &str, pins: &str) -> FakeHost {
+    fn source_host(delivery: &str, upload: &str) -> FakeHost {
         let mut host = FakeHost::new();
         host.file("/repo/.github/workflows/native-delivery.yml", delivery);
         host.file("/repo/.github/workflows/native-upload.yml", upload);
-        host.file("/repo/mise.toml", pins);
         host.file(
             "/repo/.github/workflows/native-credentials.yml",
             include_str!("../../.github/workflows/native-credentials.yml"),
@@ -1103,7 +1093,6 @@ mod tests {
         let mut host = source_host(
             include_str!("../../.github/workflows/native-delivery.yml"),
             include_str!("../../.github/workflows/native-upload.yml"),
-            include_str!("../../mise.toml"),
         );
         host.file(
             "/repo/justfile",
@@ -1117,7 +1106,6 @@ mod tests {
     fn refuses_an_unattested_installer_bridge() -> Result<()> {
         let delivery = include_str!("../../.github/workflows/native-delivery.yml");
         let upload = include_str!("../../.github/workflows/native-upload.yml");
-        let pins = include_str!("../../mise.toml");
         let mut changed = workflow(delivery, DELIVERY)?;
         let Yaml::Array(steps) = node(&mut changed, &["jobs", "installer-tool", "steps"])? else {
             return Err(Failure::new("The importer fixture requires steps"));
@@ -1131,7 +1119,7 @@ mod tests {
         *node(selected, &["with", "subject-path"])? = Yaml::Null;
         assert!(
             check(
-                &mut source_host(&render(&changed)?, upload, pins),
+                &mut source_host(&render(&changed)?, upload),
                 Path::new("/repo")
             )
             .is_err()
@@ -1184,22 +1172,26 @@ mod tests {
     }
 
     #[test]
-    fn actual_gate_refuses_changed_upload_boundaries_and_stale_compatibility() -> Result<()> {
+    fn native_delivery_requires_the_same_revision_of_the_upload_workflow() -> Result<()> {
         let delivery = include_str!("../../.github/workflows/native-delivery.yml");
         let upload = include_str!("../../.github/workflows/native-upload.yml");
-        let pins = include_str!("../../mise.toml");
-        check(&mut source_host(delivery, upload, pins), Path::new("/repo"))?;
+        assert!(check(&mut source_host(delivery, upload), Path::new("/repo")).is_ok());
         let document = workflow(delivery, DELIVERY)?;
-        let mut changed = document.clone();
-        *node(&mut changed, &["jobs", "upload", "uses"])? =
-            Yaml::String("other/repo/workflow.yml@main".into());
-        assert!(
-            check(
-                &mut source_host(&render(&changed)?, upload, pins),
-                Path::new("/repo")
-            )
-            .is_err()
-        );
+        for reference in [
+            "other/repo/workflow.yml@main",
+            "$/.github/workflows/other.yml",
+            "./.github/workflows/native-upload.yml",
+        ] {
+            let mut changed = document.clone();
+            *node(&mut changed, &["jobs", "upload", "uses"])? = Yaml::String(reference.into());
+            assert!(
+                check(
+                    &mut source_host(&render(&changed)?, upload),
+                    Path::new("/repo")
+                )
+                .is_err()
+            );
+        }
         let document = workflow(upload, UPLOAD)?;
         for (path, value) in [
             (vec!["jobs", "upload", "environment"], "other"),
@@ -1209,21 +1201,12 @@ mod tests {
             *node(&mut changed, &path)? = Yaml::String(value.into());
             assert!(
                 check(
-                    &mut source_host(delivery, &render(&changed)?, pins),
+                    &mut source_host(delivery, &render(&changed)?),
                     Path::new("/repo")
                 )
                 .is_err()
             );
         }
-        let changed = pins.replace("actionlint = \"1.7.12\"", "actionlint = \"1.7.13\"");
-        assert_ne!(changed, pins);
-        assert!(
-            check(
-                &mut source_host(delivery, upload, &changed),
-                Path::new("/repo")
-            )
-            .is_err()
-        );
         Ok(())
     }
 
@@ -1231,7 +1214,6 @@ mod tests {
     fn actual_gate_refuses_unforwarded_upload_secrets() -> Result<()> {
         let delivery = include_str!("../../.github/workflows/native-delivery.yml");
         let upload = include_str!("../../.github/workflows/native-upload.yml");
-        let pins = include_str!("../../mise.toml");
         let mut changed = workflow(delivery, DELIVERY)?;
         let Yaml::Hash(job) = node(&mut changed, &["jobs", "upload"])? else {
             return Err(Failure::new("The upload fixture requires a mapping"));
@@ -1239,7 +1221,7 @@ mod tests {
         job.remove(&Yaml::String("secrets".into()));
         assert!(
             check(
-                &mut source_host(&render(&changed)?, upload, pins),
+                &mut source_host(&render(&changed)?, upload),
                 Path::new("/repo")
             )
             .is_err()
@@ -1251,7 +1233,6 @@ mod tests {
     fn actual_gate_checks_each_upload_secret_and_its_declaration() -> Result<()> {
         let delivery = include_str!("../../.github/workflows/native-delivery.yml");
         let upload = include_str!("../../.github/workflows/native-upload.yml");
-        let pins = include_str!("../../mise.toml");
         let delivery_document = workflow(delivery, DELIVERY)?;
         let upload_document = workflow(upload, UPLOAD)?;
         for name in [
@@ -1266,7 +1247,7 @@ mod tests {
                 Yaml::String("other".into());
             assert!(
                 check(
-                    &mut source_host(&render(&changed)?, upload, pins),
+                    &mut source_host(&render(&changed)?, upload),
                     Path::new("/repo")
                 )
                 .is_err(),
@@ -1279,7 +1260,7 @@ mod tests {
             )? = Yaml::Boolean(false);
             assert!(
                 check(
-                    &mut source_host(delivery, &render(&changed)?, pins),
+                    &mut source_host(delivery, &render(&changed)?),
                     Path::new("/repo")
                 )
                 .is_err(),
@@ -1303,9 +1284,9 @@ mod tests {
             secrets.insert(Yaml::String("EXTRA".into()), Yaml::String("other".into()));
             let rendered = render(&changed)?;
             let mut host = if caller {
-                source_host(&rendered, upload, pins)
+                source_host(&rendered, upload)
             } else {
-                source_host(delivery, &rendered, pins)
+                source_host(delivery, &rendered)
             };
             assert!(check(&mut host, Path::new("/repo")).is_err());
         }
@@ -1316,7 +1297,6 @@ mod tests {
     fn actual_gate_rejects_mac_export_without_sandbox_preparation() -> Result<()> {
         let delivery = include_str!("../../.github/workflows/native-delivery.yml");
         let upload = include_str!("../../.github/workflows/native-upload.yml");
-        let pins = include_str!("../../mise.toml");
         let mut changed = workflow(delivery, DELIVERY)?;
         let step = signing_step(&mut changed, "Sign the preserved Mac app")?;
         *node(step, &["run"])? = Yaml::String(
@@ -1324,7 +1304,7 @@ mod tests {
         );
         assert!(
             check(
-                &mut source_host(&render(&changed)?, upload, pins),
+                &mut source_host(&render(&changed)?, upload),
                 Path::new("/repo")
             )
             .is_err()
@@ -1701,7 +1681,6 @@ mod tests {
     fn actual_gate_rejects_implicit_ios_export_options() -> Result<()> {
         let delivery = include_str!("../../.github/workflows/native-delivery.yml");
         let upload = include_str!("../../.github/workflows/native-upload.yml");
-        let pins = include_str!("../../mise.toml");
         let original = workflow(delivery, DELIVERY)?;
         for run in [
             r#"mise x -- asc xcode export --archive-path candidate/gymemo.xcarchive --ipa-path signed/gymemo.ipa --method app-store-connect --signing-style manual --team-id "$APPLE_TEAM_ID" --timeout 20m"#,
@@ -1723,7 +1702,7 @@ mod tests {
             *node(step, &["run"])? = Yaml::String(run.into());
             assert!(
                 check(
-                    &mut source_host(&render(&changed)?, upload, pins),
+                    &mut source_host(&render(&changed)?, upload),
                     Path::new("/repo")
                 )
                 .is_err(),
