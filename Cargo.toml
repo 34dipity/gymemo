@@ -11,7 +11,7 @@ publish = false
 
 [workspace.dependencies]
 ring = "=0.17.14"
-x509-cert = { version = "=0.3.1", default-features = false }
+x509-cert = { version = "=0.3.2", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
