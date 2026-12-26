@@ -9,6 +9,10 @@ rust-version = "1.99"
 license = "MIT OR Apache-2.0"
 publish = false
 
+[workspace.dependencies]
+ring = "=0.17.14"
+x509-cert = { version = "=0.3.1", default-features = false }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
