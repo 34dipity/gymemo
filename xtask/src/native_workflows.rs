@@ -671,6 +671,40 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn credential_checks_share_the_installer_and_app_tokens_use_the_client_id() -> Result<()> {
+        let proposals = workflow(
+            include_str!("../../.github/workflows/version-preparation.yml"),
+            &[],
+        )?;
+        let tokens: Vec<_> = action_steps(&proposals, "actions/create-github-app-token").collect();
+        assert_eq!(tokens.len(), 3);
+        for step in tokens {
+            let inputs = &step["with"];
+            assert_eq!(
+                inputs["client-id"].as_str(),
+                Some("${{ vars.RELEASE_PLEASE_APP_CLIENT_ID }}")
+            );
+            assert!(inputs["app-id"].is_badvalue());
+            assert_eq!(
+                inputs["private-key"].as_str(),
+                Some("${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}")
+            );
+            assert_ne!(
+                step["uses"].as_str(),
+                Some("actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349")
+            );
+        }
+        let checks = workflow(include_str!("../../.github/workflows/checks.yml"), &[])?;
+        for source in [
+            include_str!("../../.github/workflows/credentials.yml"),
+            include_str!("../../.github/workflows/native-credentials.yml"),
+        ] {
+            assert_eq!(installer(&workflow(source, &[])?), installer(&checks));
+        }
+        Ok(())
+    }
+
     fn node<'a>(value: &'a mut Yaml, path: &[&str]) -> Result<&'a mut Yaml> {
         let Some((key, remaining)) = path.split_first() else {
             return Ok(value);
