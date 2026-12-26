@@ -44,9 +44,9 @@ build-installer-tool:
     cargo build --locked -p xtask
     xcrun swiftc -swift-version 6 -parse-as-library -warnings-as-errors -O xtask/native/InstallerImport.swift -o target/debug/installer-import
 
-# Checks the Rust dependency advisories, licenses, and registries.
+# Checks Rust advisories, licenses, registries, and duplicate versions.
 check-dependencies:
-    cargo deny --manifest-path xtask/Cargo.toml --config xtask/deny.toml check
+    cargo deny --manifest-path xtask/Cargo.toml --config xtask/deny.toml check -D unmatched-skip -D unnecessary-skip
 
 # Validates the product, version, and dependency scope of a preserved SBOM.
 [positional-arguments]
