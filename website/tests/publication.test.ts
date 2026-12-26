@@ -2,6 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+test("the local preview serves the Worker assets on the documented port", (): void => {
+	const recipes = readFileSync(new URL("../justfile", import.meta.url), "utf8");
+	const preview = recipes.split("\npreview:\n")[1]?.split("\n")[0]?.trim();
+	assert.equal(
+		preview,
+		"npm exec --offline -- wrangler dev --local --ip 127.0.0.1 --port 4173",
+	);
+});
+
 test("the publication archive keeps routing outside the static Worker", (): void => {
 	const raw = readFileSync(
 		new URL("../wrangler.jsonc", import.meta.url),
