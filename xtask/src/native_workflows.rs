@@ -705,6 +705,19 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn candidate_signing_and_upload_use_the_checked_installer() -> Result<()> {
+        let checks = workflow(include_str!("../../.github/workflows/checks.yml"), &[])?;
+        for source in [
+            include_str!("../../.github/workflows/native-candidate.yml"),
+            include_str!("../../.github/workflows/native-delivery.yml"),
+            include_str!("../../.github/workflows/native-upload.yml"),
+        ] {
+            assert_eq!(installer(&workflow(source, &[])?), installer(&checks));
+        }
+        Ok(())
+    }
+
     fn node<'a>(value: &'a mut Yaml, path: &[&str]) -> Result<&'a mut Yaml> {
         let Some((key, remaining)) = path.split_first() else {
             return Ok(value);
