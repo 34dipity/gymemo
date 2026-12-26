@@ -12,7 +12,7 @@ setup:
 
 # Checks workflow syntax and security.
 lint-workflows:
-    actionlint
+    arbitre --no-online
     zizmor --pedantic --offline .github/workflows
 
 # Validates public App Store metadata without contacting App Store Connect.

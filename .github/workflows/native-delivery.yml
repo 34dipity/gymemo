@@ -403,8 +403,7 @@ jobs:
     name: Upload the preserved native package
     needs: [admission, inspect]
     if: ${{ !cancelled() && inputs.upload && needs.admission.result == 'success' && needs.inspect.result == 'success' }}
-    # actionlint 1.7.12 lacks the self-repository workflow syntax: https://github.com/rhysd/actionlint/issues/760.
-    uses: ./.github/workflows/native-upload.yml # zizmor: ignore[self-repository]
+    uses: $/.github/workflows/native-upload.yml
     permissions:
       contents: read
       actions: read # Reads the original signed artifact and upload history.
